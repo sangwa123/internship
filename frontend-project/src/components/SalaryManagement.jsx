@@ -5,6 +5,7 @@ import { DollarSign, Plus, Edit2, Trash2, Save, X } from 'lucide-react';
 const SalaryManagement = () => {
   const [salaries, setSalaries] = useState([]);
   const [employees, setEmployees] = useState([]);
+  const [departments, setDepartments] = useState([]);
   const [showForm, setShowForm] = useState(false);
   const [editingSalary, setEditingSalary] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -19,6 +20,7 @@ const SalaryManagement = () => {
   useEffect(() => {
     fetchSalaries();
     fetchEmployees();
+    fetchDepartments();
   }, []);
 
   const fetchSalaries = async () => {
@@ -41,18 +43,43 @@ const SalaryManagement = () => {
     }
   };
 
+  const fetchDepartments = async () => {
+    try {
+      const response = await axios.get('/api/departments');
+      setDepartments(response.data);
+    } catch (error) {
+      console.error('Error fetching departments:', error);
+    }
+  };
+
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData(prev => {
       const newData = { ...prev, [name]: value };
-      
+
+      // Auto-populate gross salary and deduction when employee is selected
+      if (name === 'employeeNumber' && value && !editingSalary) {
+        const selectedEmployee = employees.find(emp => emp.employeeNumber == value);
+        if (selectedEmployee && selectedEmployee.DepartmentCode) {
+          const department = departments.find(dept => dept.DepartmentCode === selectedEmployee.DepartmentCode);
+          if (department) {
+            newData.GrossSalary = department.GrossSalary.toString();
+            newData.TotalDeduction = department.TotalDeduction ? department.TotalDeduction.toString() : '0';
+            // Calculate net salary
+            const gross = parseFloat(newData.GrossSalary) || 0;
+            const deduction = parseFloat(newData.TotalDeduction) || 0;
+            newData.NetSalary = (gross - deduction).toString();
+          }
+        }
+      }
+
       // Calculate Net Salary when Gross Salary or Total Deduction changes
       if (name === 'GrossSalary' || name === 'TotalDeduction') {
         const gross = parseFloat(newData.GrossSalary) || 0;
         const deduction = parseFloat(newData.TotalDeduction) || 0;
         newData.NetSalary = (gross - deduction).toString();
       }
-      
+
       return newData;
     });
   };
@@ -61,7 +88,7 @@ const SalaryManagement = () => {
     e.preventDefault();
     try {
       if (editingSalary) {
-        await axios.put(`/api/salaries/${editingSalary.id}`, formData);
+        await axios.put(`/api/salaries/${editingSalary.salaryID}`, formData);
       } else {
         await axios.post('/api/salaries', formData);
       }
@@ -275,7 +302,7 @@ const SalaryManagement = () => {
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
               {salaries.map((salary) => (
-                <tr key={salary.id} className="hover:bg-gray-50">
+                <tr key={salary.salaryID} className="hover:bg-gray-50">
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                     {salary.FirstName} {salary.LastName}
                   </td>
@@ -283,19 +310,19 @@ const SalaryManagement = () => {
                     {salary.Position}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    {salary.DepartementName || 'N/A'}
+                    {salary.DepartmentName || 'N/A'}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                     {salary.month}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    {parseFloat(salary.GrossSalary).toLocaleString()} RWF
+                    {salary.GrossSalary ? parseFloat(salary.GrossSalary).toLocaleString() : '0'} RWF
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    {parseFloat(salary.TotalDeduction).toLocaleString()} RWF
+                    {salary.TotalDeduction ? parseFloat(salary.TotalDeduction).toLocaleString() : '0'} RWF
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-green-600">
-                    {parseFloat(salary.NetSalary).toLocaleString()} RWF
+                    {salary.NetSalary ? parseFloat(salary.NetSalary).toLocaleString() : '0'} RWF
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                     <div className="flex space-x-2">
@@ -306,7 +333,7 @@ const SalaryManagement = () => {
                         <Edit2 className="h-4 w-4" />
                       </button>
                       <button
-                        onClick={() => handleDelete(salary.id)}
+                        onClick={() => handleDelete(salary.salaryID)}
                         className="text-red-600 hover:text-red-900"
                       >
                         <Trash2 className="h-4 w-4" />

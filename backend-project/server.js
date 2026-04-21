@@ -10,7 +10,7 @@ const PORT = process.env.PORT || 5000;
 
 // Middleware
 app.use(cors({
-  origin: 'http://localhost:3000',
+  origin: ['http://localhost:3000', 'http://localhost:3001'],
   credentials: true
 }));
 app.use(express.json());
@@ -100,7 +100,7 @@ app.post('/api/departments', isAuthenticated, (req, res) => {
 });
 
 app.get('/api/departments', isAuthenticated, (req, res) => {
-  const query = 'SELECT DepartmentCode, DepartmentName, GrossSalary FROM Department';
+  const query = 'SELECT DepartmentCode, DepartmentName, GrossSalary, TotalDeduction FROM Department';
   db.query(query, (err, results) => {
     if (err) {
       console.error('Error fetching departments:', err);
@@ -144,10 +144,10 @@ app.get('/api/employees', isAuthenticated, (req, res) => {
 
 // Salary endpoints
 app.post('/api/salaries', isAuthenticated, (req, res) => {
-  const { TotalDeduction, NetSalary, month, employeeNumber } = req.body;
-  const query = 'INSERT INTO Salary (TotalDeduction, NetSalary, month, employeeNumber) VALUES (?, ?, ?, ?)';
-  
-  db.query(query, [TotalDeduction, NetSalary, month, employeeNumber], (err, result) => {
+  const { GrossSalary, TotalDeduction, NetSalary, month, employeeNumber } = req.body;
+  const query = 'INSERT INTO Salary (GrossSalary, TotalDeduction, NetSalary, month, employeeNumber) VALUES (?, ?, ?, ?, ?)';
+
+  db.query(query, [GrossSalary, TotalDeduction, NetSalary, month, employeeNumber], (err, result) => {
     if (err) {
       console.error('Error creating salary record:', err);
       res.status(500).json({ message: 'Error creating salary record' });
@@ -175,10 +175,10 @@ app.get('/api/salaries', isAuthenticated, (req, res) => {
 
 app.put('/api/salaries/:id', isAuthenticated, (req, res) => {
   const { id } = req.params;
-  const { TotalDeduction, NetSalary, month } = req.body;
-  const query = 'UPDATE Salary SET TotalDeduction = ?, NetSalary = ?, month = ? WHERE salaryID = ?';
-  
-  db.query(query, [TotalDeduction, NetSalary, month, id], (err, result) => {
+  const { GrossSalary, TotalDeduction, NetSalary, month } = req.body;
+  const query = 'UPDATE Salary SET GrossSalary = ?, TotalDeduction = ?, NetSalary = ?, month = ? WHERE salaryID = ?';
+
+  db.query(query, [GrossSalary, TotalDeduction, NetSalary, month, id], (err, result) => {
     if (err) {
       res.status(500).json({ message: 'Error updating salary record' });
     } else {
@@ -219,28 +219,6 @@ app.get('/api/payroll-report/:month', isAuthenticated, (req, res) => {
       res.json(results);
     }
   });
-});
-
-// Initialize departments with default data
-app.post('/api/init-departments', isAuthenticated, (req, res) => {
-  const departments = [
-    ['CW', 'Carwash', 300000],
-    ['ST', 'Stock', 200000],
-    ['MC', 'Mechanic', 450000],
-    ['ADMS', 'Administration Staff', 600000]
-  ];
-  
-  const query = 'INSERT IGNORE INTO Department (DepartmentCode, DepartmentName, GrossSalary) VALUES (?, ?, ?)';
-  
-  departments.forEach(dept => {
-    db.query(query, dept, (err, result) => {
-      if (err) {
-        console.error('Error inserting department:', err);
-      }
-    });
-  });
-  
-  res.json({ message: 'Departments initialized successfully' });
 });
 
 app.listen(PORT, () => {

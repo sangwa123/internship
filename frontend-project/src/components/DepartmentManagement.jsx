@@ -59,15 +59,6 @@ const DepartmentManagement = () => {
     setShowForm(false);
   };
 
-  const initializeDefaultDepartments = async () => {
-    try {
-      await axios.post('/api/init-departments');
-      fetchDepartments();
-    } catch (error) {
-      console.error('Error initializing departments:', error);
-    }
-  };
-
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -83,21 +74,13 @@ const DepartmentManagement = () => {
           <h1 className="text-3xl font-bold text-gray-900">Department Management</h1>
           <p className="text-gray-600">Manage department information and salary structures</p>
         </div>
-        <div className="flex space-x-3">
-          <button
-            onClick={initializeDefaultDepartments}
-            className="flex items-center px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors duration-200"
-          >
-            Initialize Default Departments
-          </button>
-          <button
-            onClick={() => setShowForm(true)}
-            className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors duration-200"
-          >
-            <Plus className="h-5 w-5 mr-2" />
-            Add Department
-          </button>
-        </div>
+        <button
+          onClick={() => setShowForm(true)}
+          className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors duration-200"
+        >
+          <Plus className="h-5 w-5 mr-2" />
+          Add Department
+        </button>
       </div>
 
       {showForm && (
@@ -207,7 +190,7 @@ const DepartmentManagement = () => {
           </table>
           {departments.length === 0 && (
             <div className="text-center py-8 text-gray-500">
-              No departments found. Add your first department or initialize default departments to get started.
+              No departments found. Add your first department to get started.
             </div>
           )}
         </div>

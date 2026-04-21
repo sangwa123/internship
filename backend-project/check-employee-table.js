@@ -1,11 +1,11 @@
 const mysql = require('mysql2');
 
-// Connection to your 'iap' database
+// Connection to your 'EPMS' database
 const db = mysql.createConnection({
   host: 'localhost',
   user: 'root',
   password: '',
-  database: 'iap'
+  database: 'EPMS'
 });
 
 db.connect((err) => {
@@ -13,7 +13,7 @@ db.connect((err) => {
     console.error('Error connecting to database:', err);
     return;
   }
-  console.log('Connected to iap database');
+  console.log('Connected to EPMS database');
 
   // Check Employee table structure
   db.query('DESCRIBE Employee', (err, results) => {
